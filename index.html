@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Qazanc Botu</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #132a3e 0%, #090e1a 55%, #060911 100%);
+      color: #f4f7fb;
+      min-height: 100vh;
+      padding: 16px 16px 96px;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .user-info h2 { font-size: 18px; font-weight: 700; }
+    .user-info span { font-size: 12px; color: #8ea4c0; }
+    .badge {
+      background: rgba(16, 185, 129, 0.16); color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    }
+    .balance-card {
+      background: linear-gradient(135deg, rgba(22, 48, 72, 0.92), rgba(11, 22, 38, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px; padding: 20px; margin-bottom: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .balance-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .balance-label { font-size: 13px; color: #9db2cc; }
+    .limit-pill {
+      font-size: 11px; font-weight: 600; color: #fbbf24;
+      background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.3);
+      padding: 4px 8px; border-radius: 999px;
+    }
+    .balance-value { font-size: 34px; font-weight: 800; letter-spacing: -0.5px; }
+    .balance-value small { font-size: 16px; color: #34d399; margin-left: 4px; }
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05); border-radius: 14px; padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .stat-box .lbl { font-size: 11px; color: #8ea4c0; }
+    .stat-box .val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .btn-primary {
+      width: 100%; border: none; border-radius: 16px; padding: 16px;
+      font-size: 16px; font-weight: 700; color: #05130f;
+      background: linear-gradient(135deg, #34d399, #10b981);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.32);
+      cursor: pointer; transition: transform 0.12s ease, opacity 0.2s ease; margin-bottom: 12px;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled {
+      background: rgba(255, 255, 255, 0.14); color: #9db2cc;
+      box-shadow: none; cursor: not-allowed;
+    }
+    .btn-secondary {
+      width: 100%; border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px; padding: 14px; font-size: 15px; font-weight: 600;
+      color: #f4f7fb; background: rgba(255, 255, 255, 0.06); cursor: pointer;
+    }
+    .btn-secondary:active { transform: scale(0.98); }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px; padding: 16px; margin-bottom: 12px;
+    }
+    .card h3 { font-size: 15px; margin-bottom: 8px; }
+    .card p { font-size: 13px; color: #9db2cc; line-height: 1.5; }
+    .methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .method-btn {
+      background: rgba(255, 255, 255, 0.05); color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px; padding: 10px 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .method-btn.active {
+      background: rgba(52, 211, 153, 0.16); color: #34d399;
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+    .input-box {
+      width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.3); color: #fff; font-size: 14px; outline: none;
+    }
+    .progress-wrap {
+      background: rgba(255, 255, 255, 0.08); height: 10px;
+      border-radius: 999px; overflow: hidden; margin: 12px 0 8px;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.3s ease;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+    .toast {
+      position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%);
+      background: #102a22; color: #34d399; border: 1px solid rgba(52, 211, 153, 0.4);
+      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease; white-space: nowrap;
+      z-index: 10;
+    }
+    .toast.show { opacity: 1; }
+    .nav {
+      position: fixed; bottom: 12px; left: 12px; right: 12px;
+      background: rgba(12, 20, 34, 0.94); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px; display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 8px;
+    }
+    .nav button {
+      background: none; border: none; color: #8ea4c0;
+      font-size: 12px; font-weight: 600; padding: 8px 4px; border-radius: 12px; cursor: pointer;
+    }
+    .nav button.active { color: #34d399; background: rgba(52, 211, 153, 0.12); }
+    .nav .ico { display: block; font-size: 18px; margin-bottom: 2px; }
+    .ref-link {
+      background: rgba(0, 0, 0, 0.3); padding: 10px; border-radius: 12px;
+      font-size: 12px; word-break: break-all; margin: 10px 0; color: #cbd5e1;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="user-info">
+      <h2 id="userName">Salam, İstifadəçi 👋</h2>
+      <span>Rəsmi Reward Mini App</span>
+    </div>
+    <div class="badge">● Aktiv</div>
+  </div>
+
+  <!-- ANA SEHIFE -->
+  <div id="page-home" class="page active">
+    <div class="balance-card">
+      <div class="balance-top">
+        <div class="balance-label">Ümumi balans</div>
+        <div class="limit-pill" id="dailyPill">Bugün: 0 / 50</div>
+      </div>
+      <div class="balance-value"><span id="balanceText">0.0000</span><small>AZN</small></div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="lbl">Ümumi reklam</div>
+          <div class="val" id="adsText">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">Aktiv dostlar</div>
+          <div class="val" id="refsText">0</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="watchBtn" onclick="watchAd()">
+      📺 Reklam izlə (+0.0015 AZN)
+    </button>
+    <button class="btn-secondary" id="bonusBtn" onclick="claimBonus()">
+      🎁 Gündəlik bonus (+0.01 AZN)
+    </button>
+
+    <div class="card" style="margin-top: 14px;">
+      <h3>🛡️ Təhlükəsizlik və Limit</h3>
+      <p>Gündə maksimum <b>50 reklam</b>. Hər reklamdan sonra <b>30 saniyə</b> fasilə verilir ki, hesabın və reklam şəbəkəsi qorunsun.</p>
+    </div>
+  </div>
+
+  <!-- DOSTLAR -->
+  <div id="page-friends" class="page">
+    <div class="card">
+      <h3>👥 Dost dəvət et (Anti-Saxta Sistem)</h3>
+      <p>Dostun ən azı <b>15 real reklam</b> izlədikdən sonra aktiv sayılır və onun qazancının <b>10%-i</b> sənə yazılır!</p>
+      <div class="ref-link" id="refLink">https://t.me/BOT_ADI?start=0</div>
+      <button class="btn-primary" style="margin-bottom: 0;" onclick="copyRef()">
+        📋 Linki kopyala
+      </button>
+    </div>
+  </div>
+
+  <!-- CIXARIS -->
+  <div id="page-withdraw" class="page">
+    <div class="card">
+      <h3>💳 Pul çıxarma</h3>
+      <p>Minimum çıxarış məbləği: <b>5.00 AZN</b></p>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <p id="progressText">0.0000 / 5.00 AZN</p>
+
+      <div class="methods">
+        <button class="method-btn active" onclick="selectMethod('M10', this)">M10</button>
+        <button class="method-btn" onclick="selectMethod('Kart', this)">Bank kartı</button>
+        <button class="method-btn" onclick="selectMethod('USDT', this)">USDT (TON)</button>
+      </div>
+      <input class="input-box" id="walletInput" type="text" placeholder="M10 nömrəsi və ya cüzdan ünvanı" />
+    </div>
+    <button class="btn-primary" onclick="requestWithdraw()">💸 Çıxarış sorğusu göndər</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="nav">
+    <button class="active" onclick="showPage('home', this)"><span class="ico">🏠</span>Ana</button>
+    <button onclick="showPage('friends', this)"><span class="ico">👥</span>Dostlar</button>
+    <button onclick="showPage('withdraw', this)"><span class="ico">💳</span>Çıxarış</button>
+  </div>
+
+  <script>
+    const DAILY_LIMIT = 50;
+    const COOLDOWN_SEC = 30;
+    const AD_REWARD = 0.0015; // demo ~45% ($2 CPM)
+    const MIN_WITHDRAW = 5.0;
+    const TODAY = new Date().toISOString().slice(0, 10);
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (u) {
+        document.getElementById("userName").textContent = "Salam, " + u.first_name + " 👋";
+        document.getElementById("refLink").textContent = "https://t.me/BOT_ADI?start=" + u.id;
+      }
+    }
+
+    // Qeyd: Canliya cixanda balans ve limit real server + Monetag postback-de saxlanacaq
+    let state = JSON.parse(localStorage.getItem("qazanc_state") || "null") || {
+      balance: 0, ads: 0, dailyAds: 0, refs: 0, lastDay: TODAY, bonusDay: "", nextAdAt: 0, method: "M10"
+    };
+    if (state.lastDay !== TODAY) {
+      state.dailyAds = 0;
+      state.lastDay = TODAY;
+    }
+
+    let timerInt = null;
+
+    function saveState() {
+      localStorage.setItem("qazanc_state", JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function selectMethod(name, btn) {
+      state.method = name;
+      saveState();
+      document.querySelectorAll(".method-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const inp = document.getElementById("walletInput");
+      if (name === "M10") inp.placeholder = "M10 nömrəsi (050...)";
+      else if (name === "Kart") inp.placeholder = "16 rəqəmli kart nömrəsi";
+      else inp.placeholder = "USDT (TON) cüzdan ünvanı";
+    }
+
+    function updateWatchButton() {
+      const btn = document.getElementById("watchBtn");
+      if (state.dailyAds >= DAILY_LIMIT) {
+        btn.disabled = true;
+        btn.textContent = "✅ Bugünkü limit doldu (50/50)";
+        return;
+      }
+      const left = Math.ceil((state.nextAdAt - Date.now()) / 1000);
+      if (left > 0) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Gözlə: " + left + " san";
+      } else {
+        btn.disabled = false;
+        btn.textContent = "📺 Reklam izlə (+" + AD_REWARD.toFixed(4) + " AZN)";
+        if (timerInt) { clearInterval(timerInt); timerInt = null; }
+      }
+    }
+
+    function startCooldown() {
+      if (timerInt) clearInterval(timerInt);
+      updateWatchButton();
+      timerInt = setInterval(updateWatchButton, 500);
+    }
+
+    function updateUI() {
+      document.getElementById("balanceText").textContent = state.balance.toFixed(4);
+      document.getElementById("adsText").textContent = state.ads;
+      document.getElementById("refsText").textContent = state.refs;
+      document.getElementById("dailyPill").textContent = "Bugün: " + state.dailyAds + " / " + DAILY_LIMIT;
+      const pct = Math.min((state.balance / MIN_WITHDRAW) * 100, 100);
+      document.getElementById("progressBar").style.width = pct + "%";
+      document.getElementById("progressText").textContent =
+        state.balance.toFixed(4) + " / " + MIN_WITHDRAW.toFixed(2) + " AZN";
+
+      const bonusBtn = document.getElementById("bonusBtn");
+      if (state.bonusDay === TODAY) {
+        bonusBtn.disabled = true;
+        bonusBtn.textContent = "✅ Bugünkü bonus alındı";
+      }
+      updateWatchButton();
+    }
+
+    function showPage(name, btn) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById("page-" + name).classList.add("active");
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function watchAd() {
+      if (state.dailyAds >= DAILY_LIMIT) return showToast("✅ Bugünkü 50 reklam limiti doldu!");
+      if (Date.now() < state.nextAdAt) return;
+
+      // MONETAG SDK buraya qosulacaq (Rewarded Interstitial)
+      const btn = document.getElementById("watchBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Reklam göstərilir...";
+
+      setTimeout(() => {
+        state.ads += 1;
+        state.dailyAds += 1;
+        state.balance += AD_REWARD;
+        state.nextAdAt = Date.now() + COOLDOWN_SEC * 1000;
+        saveState();
+        updateUI();
+        startCooldown();
+        showToast("✅ +" + AD_REWARD.toFixed(4) + " AZN əlavə edildi!");
+      }, 1500);
+    }
+
+    function claimBonus() {
+      if (state.bonusDay === TODAY) return showToast("⏳ Bugünkü bonus artıq alınıb!");
+      state.bonusDay = TODAY;
+      state.balance += 0.01;
+      saveState();
+      updateUI();
+      showToast("🎁 +0.0100 AZN gündəlik bonus alındı!");
+    }
+
+    function copyRef() {
+      const txt = document.getElementById("refLink").textContent;
+      navigator.clipboard?.writeText(txt);
+      showToast("📋 Dəvət linki kopyalandı!");
+    }
+
+    function requestWithdraw() {
+      const wallet = document.getElementById("walletInput").value.trim();
+      if (state.balance < MIN_WITHDRAW) return showToast("📌 Minimum çıxarış 5.00 AZN-dir.");
+      if (!wallet) return showToast("✏️ " + state.method + " ünvanını daxil et!");
+      showToast("📨 " + state.method + " üzrə sorğu göndərildi (Demo)!");
+    }
+
+    updateUI();
+    if (Date.now() < state.nextAdAt) startCooldown();
+  </script>
+</body>
+</html>
